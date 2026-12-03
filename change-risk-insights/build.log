@@ -1,0 +1,64 @@
+All checks passed!
+..                                                                       [100%]
+2 passed in 0.19s
+AI agent detected
+/tmp/tmpu4r57o85/lib/program.js:1:5594
+WARNING No cross-stack-reference strength configured, defaulting to "strong". We recommend you set feature flag "@aws-cdk/core:defaultCrossStackReferences" to "both", then deploy everywhere, then set it to "weak". Alternatively, set it to "strong" explicitly to lock in the current producer-protecting behavior. (See: https://github.com/aws/aws-cdk/blob/main/packages/aws-cdk-lib/README.md#reference-strength) (Construct Annotations)
+   ChangeRiskInsights-App
+   Acknowledge with 'Annotation::@aws-cdk/core:crossStackReferencesDefaultStrong'
+
+✨  Synthesis time: 7.03s
+
+ChangeRiskInsights-Edge: start: Building ChangeRiskInsights-Edge Template
+ChangeRiskInsights-Edge: success: Built ChangeRiskInsights-Edge Template
+ChangeRiskInsights-Edge: start: Publishing ChangeRiskInsights-Edge Template (154833006816-us-east-1-c1cbcddb)
+ChangeRiskInsights-App: start: Building BuilderFn/Code
+ChangeRiskInsights-App: success: Built BuilderFn/Code
+ChangeRiskInsights-App: start: Building DeploySite/Asset1
+ChangeRiskInsights-App: success: Built DeploySite/Asset1
+ChangeRiskInsights-App: start: Building DeploySite/Asset2
+ChangeRiskInsights-App: success: Built DeploySite/Asset2
+ChangeRiskInsights-App: start: Building ChangeRiskInsights-App Template
+ChangeRiskInsights-App: success: Built ChangeRiskInsights-App Template
+ChangeRiskInsights-Edge: success: Published ChangeRiskInsights-Edge Template (154833006816-us-east-1-c1cbcddb)
+ChangeRiskInsights-Edge
+ChangeRiskInsights-Edge: creating CloudFormation changeset...
+ChangeRiskInsights-Edge: deploying... [1/2]
+
+✅  ChangeRiskInsights-Edge
+
+✨  Deployment time: 165.67s
+
+Outputs:
+ChangeRiskInsights-Edge.CertificateArn = arn:aws:acm:us-east-1:154833006816:certificate/f6737a47-d37f-4145-b8ed-d9e769dd8deb
+Stack ARN:
+arn:aws:cloudformation:us-east-1:154833006816:stack/ChangeRiskInsights-Edge/7ad36800-edb3-11f1-8e20-12ffd6e319f7
+ChangeRiskInsights-App: start: Publishing ChangeRiskInsights-App Template (154833006816-us-east-2-4337970d)
+ChangeRiskInsights-App: start: Publishing BuilderFn/Code (154833006816-us-east-2-ed9e892f)
+ChangeRiskInsights-App: start: Publishing DeploySite/Asset2 (154833006816-us-east-2-d3cbf02d)
+ChangeRiskInsights-App: start: Publishing DeploySite/Asset1 (154833006816-us-east-2-615cc389)
+ChangeRiskInsights-App: success: Published DeploySite/Asset2 (154833006816-us-east-2-d3cbf02d)
+ChangeRiskInsights-App: success: Published ChangeRiskInsights-App Template (154833006816-us-east-2-4337970d)
+ChangeRiskInsights-App: success: Published BuilderFn/Code (154833006816-us-east-2-ed9e892f)
+ChangeRiskInsights-App: success: Published DeploySite/Asset1 (154833006816-us-east-2-615cc389)
+ChangeRiskInsights-App
+ChangeRiskInsights-App: creating CloudFormation changeset...
+ChangeRiskInsights-App: deploying... [2/2]
+
+✅  ChangeRiskInsights-App
+
+✨  Deployment time: 259.62s
+
+Outputs:
+ChangeRiskInsights-App.ApiEndpoint4F160690 = https://etu9a49s7a.execute-api.us-east-2.amazonaws.com/prod/
+ChangeRiskInsights-App.ApiId = etu9a49s7a
+ChangeRiskInsights-App.BuilderFunction = ChangeRiskInsights-App-BuilderFnAE80A21E-9zrEE10J6xIe
+ChangeRiskInsights-App.KnowledgeBucket = changeriskinsights-app-knowledgeb6f5c7b3-djodidstgiau
+ChangeRiskInsights-App.KnowledgeFile = s3://changeriskinsights-app-knowledgeb6f5c7b3-djodidstgiau/projectknowledge.md
+ChangeRiskInsights-App.Url = https://demo-insights.awsteach.com
+Stack ARN:
+arn:aws:cloudformation:us-east-2:154833006816:stack/ChangeRiskInsights-App/e454fd20-edb3-11f1-be91-0aaf591c50c1
+
+✨  Total time: 455.23s
+
+projectknowledge.md rebuilt

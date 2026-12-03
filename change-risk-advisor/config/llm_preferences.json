@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "weights": {"quality": 50, "cost": 25, "latency": 25},
+  "activeModel": "claude-haiku-4-5",
+  "updatedBy": "deploy",
+  "updatedAt": "2026-12-02T00:00:00Z",
+  "lastEvaluation": null
+}

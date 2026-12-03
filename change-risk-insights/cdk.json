@@ -1,0 +1,12 @@
+{
+  "app": ".venv/bin/python app.py",
+  "context": {
+    "@aws-cdk/core:bootstrapQualifier": "cra",
+    "domain": "demo-insights.awsteach.com",
+    "mainUrl": "https://demo.awsteach.com",
+    "zoneName": "awsteach.com",
+    "hostedZoneId": "Z02882605B7GUS0L3VHX",
+    "appRegion": "us-east-2",
+    "chatModelId": "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+  }
+}

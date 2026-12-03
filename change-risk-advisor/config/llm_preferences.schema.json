@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Change Risk Advisor LLM preferences (validated by AppConfig before every deployment)",
+  "type": "object",
+  "required": ["schemaVersion", "weights", "activeModel"],
+  "properties": {
+    "schemaVersion": {"type": "integer", "enum": [1]},
+    "weights": {
+      "type": "object",
+      "required": ["quality", "cost", "latency"],
+      "additionalProperties": false,
+      "properties": {
+        "quality": {"type": "integer", "minimum": 0, "maximum": 100},
+        "cost": {"type": "integer", "minimum": 0, "maximum": 100},
+        "latency": {"type": "integer", "minimum": 0, "maximum": 100}
+      }
+    },
+    "activeModel": {"type": "string", "enum": ["claude-opus-4-5", "claude-haiku-4-5", "deepseek-v3-2", "gpt-oss-120b", "mistral-large-3", "llama-4-maverick", "nova-pro", "nova-micro"]},
+    "updatedBy": {"type": "string"},
+    "updatedAt": {"type": "string"},
+    "lastEvaluation": {"type": ["object", "null"]}
+  }
+}

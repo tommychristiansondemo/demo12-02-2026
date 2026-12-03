@@ -1,0 +1,54 @@
+# CI/CD for Change Risk Advisor (training demo).
+# PRs: lint, unit tests, IaC security scan (cdk-nag via synth), model quality gate.
+# main: the same checks, then deploy with short-lived AWS credentials via GitHub OIDC.
+# Setup (one-time, not created by this project): an IAM OIDC provider for
+# token.actions.githubusercontent.com and a role trusted for this repo's main branch,
+# stored as the repository variable AWS_DEPLOY_ROLE_ARN. See README "CI/CD".
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency: {group: change-risk-advisor-${{ github.ref }}, cancel-in-progress: false}
+env:
+  AWS_REGION: us-east-2
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip, cache-dependency-path: requirements-dev.txt}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+      - run: npm ci
+      - name: Lint
+        run: make lint
+      - name: Unit tests (TreeSHAP exactness, PSI, API contracts)
+        run: .venv/bin/python -m pytest -q tests -k "not full_training"
+      - name: Model quality gate (seeded full training must pass floors)
+        run: make gate
+      - name: IaC security scan (cdk-nag AwsSolutions; fails on unacknowledged findings)
+        run: make synth
+        env: {CDK_DEFAULT_ACCOUNT: "000000000000"}
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: checks
+    runs-on: ubuntu-latest
+    environment: training-demo   # add required reviewers here for a manual approval step
+    permissions: {id-token: write, contents: read}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - run: python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && npm ci
+      - run: scripts/deploy.sh

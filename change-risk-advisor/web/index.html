@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Change Risk Advisor — training demo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="banner" role="note">Training demo – synthetic data. No real changes, services, people or organisations.</div>
+<header>
+  <div class="brand"><span class="logo" aria-hidden="true">◆</span> Change Risk Advisor</div>
+  <nav id="nav" hidden>
+    <button data-tab="assess" class="active">Assess a change</button>
+    <button data-tab="history">My history</button>
+    <button data-tab="models">Models</button>
+    <button data-tab="llm">LLM selection</button>
+    <button data-tab="admin" class="admin-only">Admin</button>
+  </nav>
+  <a id="insightsLink" class="insights-link" href="https://demo-insights.awsteach.com/" target="_blank" rel="noopener">Class Insights ↗</a>
+  <div id="who" class="who"></div>
+</header>
+
+<main>
+  <!-- ---------------------------------------------------------------- auth -->
+  <section id="auth" class="card narrow">
+    <h1>Sign in</h1>
+    <p class="muted">Register as many accounts as you like, as a <b>user</b> or an <b>admin</b>. No email is needed. Passwords need at least 6 characters.</p>
+    <div class="seg" role="tablist">
+      <button id="modeSignin" class="active" type="button">Sign in</button>
+      <button id="modeRegister" type="button">Register</button>
+    </div>
+    <form id="authForm" autocomplete="on">
+      <label>Username <input id="username" required minlength="1" maxlength="64" autocomplete="username"></label>
+      <label>Password <input id="password" type="password" required minlength="6" autocomplete="current-password"></label>
+      <fieldset id="roleField" hidden>
+        <legend>Role</legend>
+        <label class="inline"><input type="radio" name="role" value="user" checked> User — assess changes, give feedback</label>
+        <label class="inline"><input type="radio" name="role" value="admin"> Admin — also retrain, approve models, view drift</label>
+      </fieldset>
+      <button class="primary" id="authBtn" type="submit">Sign in</button>
+      <p id="authMsg" class="msg" role="alert"></p>
+    </form>
+  </section>
+
+  <!-- ---------------------------------------------------------------- assess -->
+  <section id="tab-assess" class="tab" hidden>
+    <div class="grid2">
+      <form id="changeForm" class="card">
+        <h2>Proposed production change</h2>
+        <div class="presets">Presets:
+          <button type="button" data-preset="routine">Routine config tweak</button>
+          <button type="button" data-preset="risky">Friday-night schema migration</button>
+          <button type="button" data-preset="big">Large refactor by a new joiner</button>
+        </div>
+        <div class="fields">
+          <label>Service criticality
+            <select name="service_tier">
+              <option value="1">Tier 1 — customer-critical</option>
+              <option value="2" selected>Tier 2 — important</option>
+              <option value="3">Tier 3 — internal</option>
+              <option value="4">Tier 4 — non-critical</option>
+            </select></label>
+          <label>Change type
+            <select name="change_type">
+              <option>config</option><option selected>code</option><option>schema</option>
+              <option>infra</option><option>dependency</option>
+            </select></label>
+          <label>Lines changed <input name="lines_changed" type="number" min="1" max="100000" value="250" required></label>
+          <label>Files changed <input name="files_changed" type="number" min="1" max="5000" value="8" required></label>
+          <label>Test-coverage delta (pts) <input name="test_coverage_delta" type="number" step="0.1" min="-100" max="100" value="0.5" required></label>
+          <label>Deploy window
+            <select name="deploy_window">
+              <option value="business" selected>Business hours</option>
+              <option value="off_hours">Off hours</option>
+              <option value="weekend">Weekend</option>
+              <option value="freeze_exception">Change-freeze exception</option>
+            </select></label>
+          <label>Author tenure (months) <input name="author_tenure_months" type="number" min="0" max="600" value="18" required></label>
+          <label>Incidents on service (30 days) <input name="recent_incidents_30d" type="number" min="0" max="100" value="0" required></label>
+          <label class="inline check"><input name="has_rollback_plan" type="checkbox" checked> Rollback plan documented</label>
+        </div>
+        <button class="primary" type="submit" id="assessBtn">Assess risk</button>
+        <p id="assessMsg" class="msg" role="alert"></p>
+      </form>
+
+      <div id="result" class="card result" hidden>
+        <div class="score">
+          <div class="gauge" id="gauge"><span id="prob">–</span><small>incident probability</small></div>
+          <div>
+            <div id="band" class="band">–</div>
+            <p class="muted" id="baseline"></p>
+            <p class="muted small" id="meta"></p>
+          </div>
+        </div>
+        <h3>Top contributing factors <span class="muted small">(SHAP, calibrated log-odds)</span></h3>
+        <div id="factors" class="factors"></div>
+        <h3>Suggested mitigations</h3>
+        <ol id="mitigations" class="mitigations"></ol>
+        <div class="row">
+          <button id="summaryBtn" type="button">Explain in plain English</button>
+          <span class="muted small" id="llmNow"></span>
+        </div>
+        <p id="summary" class="summary" hidden></p>
+        <div class="feedback">
+          <span>After the change shipped, did it cause an incident?</span>
+          <button type="button" data-outcome="true">Yes, incident</button>
+          <button type="button" data-outcome="false">No incident</button>
+          <span id="fbMsg" class="msg"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------------- history -->
+  <section id="tab-history" class="tab card" hidden>
+    <h2>My recent predictions</h2>
+    <p class="muted">Record real outcomes here. Admins can include them in the next retraining run.</p>
+    <table><thead><tr><th>When</th><th>Change</th><th>Risk</th><th>Model</th><th>Outcome</th></tr></thead>
+      <tbody id="historyRows"></tbody></table>
+  </section>
+
+  <!-- ---------------------------------------------------------------- models -->
+  <section id="tab-models" class="tab card" hidden>
+    <h2>Model registry</h2>
+    <p class="muted">To be promoted, a new version must pass the automated quality gate <b>and</b> be approved by an admin other than the one who requested the training run. To pass the gate it must beat the current production model on ROC-AUC and PR-AUC, with Brier no worse, all measured on the <b>same held-out test set</b>.</p>
+    <table><thead><tr><th>Version</th><th>Status</th><th>Algorithm / data</th><th>ROC-AUC</th><th>PR-AUC</th><th>Brier</th><th>ECE</th><th>Gate</th><th></th></tr></thead>
+      <tbody id="modelRows"></tbody></table>
+    <div id="card" class="modelcard" hidden></div>
+  </section>
+
+  <!-- ---------------------------------------------------------------- admin -->
+  <section id="tab-llm" class="tab" hidden>
+    <div class="card">
+      <h2>Which LLM should write the plain-English explanations?</h2>
+      <p class="muted">The app calls every model through the same Amazon Bedrock Converse API, so changing the model is
+        a configuration change, not a code change. Your weights and the active model are stored in
+        <b>AWS AppConfig</b> (application <code>change-risk-advisor</code>, environment <code>demo</code>,
+        profiles <code>llm-catalog</code> and <code>llm-preferences</code>). Any student can change them, and everyone shares the result.</p>
+      <div class="llm-top">
+        <div class="weights">
+          <h3>Your priorities <span class="muted small">(always add up to 100%)</span></h3>
+          <div class="slider"><label for="wQuality">Quality</label><input type="range" id="wQuality" min="0" max="100" step="1"><output id="oQuality"></output></div>
+          <div class="slider"><label for="wCost">Cost</label><input type="range" id="wCost" min="0" max="100" step="1"><output id="oCost"></output></div>
+          <div class="slider"><label for="wLatency">Latency</label><input type="range" id="wLatency" min="0" max="100" step="1"><output id="oLatency"></output></div>
+          <div class="sumline">Total: <b id="wTotal">100%</b> <span class="muted small">Moving one slider shares the difference between the other two.</span></div>
+          <div class="row">
+            <button class="primary" id="llmEvalBtn" type="button">Evaluate and apply</button>
+            <button id="llmResetBtn" type="button">Reset to configured</button>
+          </div>
+          <p class="muted small">Evaluate saves your weights to AppConfig, sends the app's real summary request to all 8 models in
+            parallel to measure latency and token cost, ranks them, and switches the live app if the winner beats the current model by at least <span id="llmMargin">1</span> point. It takes about 15 seconds.</p>
+          <p id="llmMsg" class="msg" role="status"></p>
+        </div>
+        <div class="active-llm" id="llmActive"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2 id="llmRankTitle">Ranking</h2>
+      <p class="muted small" id="llmRankNote"></p>
+      <div class="tablewrap"><table class="llm-table"><thead><tr><th>#</th><th>Model</th><th>Score</th><th>Quality</th><th>Cost</th><th>Latency</th><th>$ / summary</th><th>Latency (ms)</th></tr></thead>
+        <tbody id="llmRows"></tbody></table></div>
+      <p class="muted small" id="llmSources"></p>
+    </div>
+    <div class="card">
+      <h2>Recent changes</h2>
+      <div id="llmDecision"></div>
+    </div>
+  </section>
+
+  <section id="tab-admin" class="tab" hidden>
+    <div class="grid2">
+      <div class="card">
+        <h2>Retrain</h2>
+        <p class="muted">This runs CodeBuild, which generates seeded synthetic data, trains LR and GBM, calibrates both, and scores the <b>current production model on the same test set</b> (champion vs challenger). The result then goes through the quality gate. It takes about 3–6 minutes. Tip: more training data usually gives a challenger that beats the champion.</p>
+        <div class="fields">
+          <label>Seed <input id="seed" type="number" value="7" min="0" max="1000000"></label>
+          <label>Training rows
+            <select id="rows"><option value="50000">50,000</option><option value="100000">100,000</option><option value="200000" selected>200,000</option></select></label>
+        </div>
+        <label class="inline check"><input id="includeFeedback" type="checkbox" checked> Include recorded outcomes (feedback)</label>
+        <button class="primary" id="retrainBtn" type="button">Start training run</button>
+        <p id="retrainMsg" class="msg"></p>
+        <h3>Recent runs</h3>
+        <table><thead><tr><th>Run</th><th>Status</th><th>Started</th></tr></thead><tbody id="runRows"></tbody></table>
+      </div>
+      <div class="card">
+        <h2>Drift (PSI per feature)</h2>
+        <p class="muted">An hourly job compares the last 24 h of requests with the training distribution. PSI above 0.1 is moderate drift and above 0.25 is significant (CloudWatch alarm). At least 30 requests are needed.</p>
+        <div class="row">
+          <button id="simNormal" type="button">Send 40 typical changes</button>
+          <button id="simDrift" type="button">Send 40 drifted changes</button>
+          <button id="driftRun" type="button" class="primary">Run drift job now</button>
+        </div>
+        <p id="simMsg" class="msg"></p>
+        <div id="drift"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>Training demo – synthetic data · <a href="/api/health">health</a></footer>
+<script src="app.js"></script>
+</body>
+</html>

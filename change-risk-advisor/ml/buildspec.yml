@@ -1,0 +1,19 @@
+version: 0.2
+# Reproducible training job. Env: MODEL_VERSION, SEED, ROWS, CHAMPION_VERSION, INCLUDE_FEEDBACK,
+# ARTIFACT_BUCKET, PREDICTIONS_TABLE (set by the state machine / project).
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+    commands:
+      - pip install --quiet -r ml/requirements.txt
+  build:
+    commands:
+      - set -e
+      - python ml/datagen.py --rows "${ROWS:-50000}" --seed "$SEED" --out /tmp/changes.csv
+      - if [ -n "$CHAMPION_VERSION" ] && [ "$CHAMPION_VERSION" != "none" ]; then aws s3 cp "s3://$ARTIFACT_BUCKET/models/$CHAMPION_VERSION/model.json" /tmp/champion.json --only-show-errors; fi
+      - if [ "$INCLUDE_FEEDBACK" = "true" ]; then python ml/export_feedback.py /tmp/feedback.jsonl; else touch /tmp/feedback.jsonl; fi
+      - python ml/train.py --data /tmp/changes.csv --feedback /tmp/feedback.jsonl --version "$MODEL_VERSION" --seed "$SEED" --out /tmp/model --champion /tmp/champion.json --champion-version "$CHAMPION_VERSION"
+      - aws s3 cp /tmp/changes.csv "s3://$ARTIFACT_BUCKET/data/$MODEL_VERSION/changes.csv" --only-show-errors
+      - aws s3 cp /tmp/feedback.jsonl "s3://$ARTIFACT_BUCKET/data/$MODEL_VERSION/feedback.jsonl" --only-show-errors
+      - aws s3 cp /tmp/model "s3://$ARTIFACT_BUCKET/models/$MODEL_VERSION/" --recursive --only-show-errors

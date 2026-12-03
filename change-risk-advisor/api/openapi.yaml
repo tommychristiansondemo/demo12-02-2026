@@ -1,0 +1,197 @@
+openapi: 3.0.1
+info:
+  title: Change Risk Advisor API
+  version: "1.0"
+  description: >
+    TRAINING DEMO - SYNTHETIC DATA. Predicts the probability that a production change
+    causes an incident, explains it (SHAP) and suggests mitigations. Served same-origin
+    behind CloudFront at /api/*. ${...} placeholders are filled in by CDK.
+x-amazon-apigateway-request-validators:
+  all: {validateRequestBody: true, validateRequestParameters: true}
+x-amazon-apigateway-request-validator: all
+x-amazon-apigateway-gateway-responses:
+  BAD_REQUEST_BODY:
+    statusCode: 400
+    responseTemplates:
+      application/json: '{"message": "request validation failed", "detail": "$context.error.validationErrorString"}'
+  ACCESS_DENIED:
+    statusCode: 403
+    responseTemplates:
+      application/json: '{"message": "forbidden"}'
+  UNAUTHORIZED:
+    statusCode: 401
+    responseTemplates:
+      application/json: '{"message": "sign in required"}'
+x-common-integration: &lambda
+  type: aws_proxy
+  httpMethod: POST
+  uri: "${ApiFunctionInvokeUri}"
+  passthroughBehavior: when_no_match
+security:
+  - cognito: []
+paths:
+  /api/health:
+    get:
+      summary: Liveness + production model version (no auth)
+      security: []
+      responses: {"200": {description: OK}, "503": {description: Degraded}}
+      x-amazon-apigateway-integration: *lambda
+  /api/predict:
+    post:
+      summary: Score a proposed change
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ChangeInput"}
+      responses: {"200": {description: Prediction}, "400": {description: Invalid}}
+      x-amazon-apigateway-integration: *lambda
+  /api/predictions:
+    get:
+      summary: My recent predictions
+      responses: {"200": {description: OK}}
+      x-amazon-apigateway-integration: *lambda
+  /api/predictions/{id}/outcome:
+    post:
+      summary: Record the actual outcome (feedback loop)
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Outcome"}
+      responses: {"200": {description: OK}}
+      x-amazon-apigateway-integration: *lambda
+  /api/predictions/{id}/summary:
+    post:
+      summary: Plain-English explanation (Bedrock if available, template otherwise)
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses: {"200": {description: OK}}
+      x-amazon-apigateway-integration: *lambda
+  /api/models:
+    get:
+      summary: Model registry
+      responses: {"200": {description: OK}}
+      x-amazon-apigateway-integration: *lambda
+  /api/models/{version}:
+    get:
+      summary: Model detail, metrics and model card
+      parameters: [{name: version, in: path, required: true, schema: {type: string}}]
+      responses: {"200": {description: OK}}
+      x-amazon-apigateway-integration: *lambda
+  /api/models/{version}/approve:
+    post:
+      summary: Promote a gated candidate to production (admin, not the requester)
+      parameters: [{name: version, in: path, required: true, schema: {type: string}}]
+      responses: {"200": {description: OK}, "403": {description: Forbidden}, "409": {description: Conflict}}
+      x-amazon-apigateway-integration: *lambda
+  /api/models/{version}/reject:
+    post:
+      summary: Reject a candidate (admin)
+      parameters: [{name: version, in: path, required: true, schema: {type: string}}]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Reject"}
+      responses: {"200": {description: OK}}
+      x-amazon-apigateway-integration: *lambda
+  /api/admin/retrain:
+    post:
+      summary: Start the training pipeline (admin)
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Retrain"}
+      responses: {"202": {description: Started}, "409": {description: Already running}}
+      x-amazon-apigateway-integration: *lambda
+  /api/admin/runs:
+    get:
+      summary: Recent training runs (admin)
+      responses: {"200": {description: OK}}
+      x-amazon-apigateway-integration: *lambda
+  /api/admin/drift:
+    get:
+      summary: Latest PSI drift report (admin)
+      responses: {"200": {description: OK}}
+      x-amazon-apigateway-integration: *lambda
+  /api/admin/drift/run:
+    post:
+      summary: Run the drift job now (admin)
+      responses: {"202": {description: Started}}
+      x-amazon-apigateway-integration: *lambda
+  /api/llm:
+    get:
+      summary: LLM selection - weights, active model and ranking of the 8 candidates (from AWS AppConfig)
+      responses: {"200": {description: OK}}
+      x-amazon-apigateway-integration: *lambda
+  /api/llm/evaluate:
+    post:
+      summary: Save new weights, probe all 8 models live, rank them and switch the live model if appropriate (any signed-in user)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/LlmWeights"}
+      responses: {"200": {description: OK}, "400": {description: Invalid}, "409": {description: Evaluation already running}}
+      x-amazon-apigateway-integration: *lambda
+components:
+  securitySchemes:
+    cognito:
+      type: apiKey
+      name: Authorization
+      in: header
+      x-amazon-apigateway-authtype: cognito_user_pools
+      x-amazon-apigateway-authorizer:
+        type: cognito_user_pools
+        providerARNs: ["${UserPoolArn}"]
+  schemas:
+    ChangeInput:
+      type: object
+      additionalProperties: false
+      required: [service_tier, change_type, lines_changed, files_changed, test_coverage_delta,
+                 has_rollback_plan, deploy_window, author_tenure_months, recent_incidents_30d]
+      properties:
+        service_tier: {type: integer, minimum: 1, maximum: 4, description: "1 = most critical"}
+        change_type: {type: string, enum: [config, code, schema, infra, dependency]}
+        lines_changed: {type: integer, minimum: 1, maximum: 100000}
+        files_changed: {type: integer, minimum: 1, maximum: 5000}
+        test_coverage_delta: {type: number, minimum: -100, maximum: 100}
+        has_rollback_plan: {type: boolean}
+        deploy_window: {type: string, enum: [business, off_hours, weekend, freeze_exception]}
+        author_tenure_months: {type: integer, minimum: 0, maximum: 600}
+        recent_incidents_30d: {type: integer, minimum: 0, maximum: 100}
+    Outcome:
+      type: object
+      additionalProperties: false
+      required: [incident]
+      properties:
+        incident: {type: boolean}
+        note: {type: string, maxLength: 500}
+    Reject:
+      type: object
+      additionalProperties: false
+      properties:
+        reason: {type: string, maxLength: 500}
+    Retrain:
+      type: object
+      additionalProperties: false
+      properties:
+        seed: {type: integer, minimum: 0, maximum: 1000000}
+        rows: {type: integer, enum: [50000, 100000, 200000]}
+        include_feedback: {type: boolean}
+    LlmWeights:
+      type: object
+      additionalProperties: false
+      required: [weights]
+      properties:
+        weights:
+          type: object
+          additionalProperties: false
+          required: [quality, cost, latency]
+          description: Percentages; the API also checks that they add up to 100.
+          properties:
+            quality: {type: integer, minimum: 0, maximum: 100}
+            cost: {type: integer, minimum: 0, maximum: 100}
+            latency: {type: integer, minimum: 0, maximum: 100}

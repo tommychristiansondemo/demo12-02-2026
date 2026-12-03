@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class Insights — Change Risk Advisor</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="banner">Training demo – synthetic data · Class Insights: how the Change Risk Advisor was designed, built and deployed</div>
+<header>
+  <div class="brand"><span class="logo">◈</span> Class Insights</div>
+  <nav id="nav" hidden>
+    <button data-tab="chat" class="active">Ask the chatbot</button>
+    <button data-tab="knowledge">Project knowledge</button>
+    <button data-tab="logs">Logs</button>
+    <button data-tab="reasoning">LLM reasoning</button>
+    <button data-tab="inventory">AWS resources</button>
+  </nav>
+  <a id="mainLink" class="mainlink" href="https://demo.awsteach.com">← Change Risk Advisor</a>
+  <div id="who" class="who"></div>
+</header>
+<main>
+  <section id="auth" class="card narrow" hidden>
+    <h1>Sign in</h1>
+    <p class="muted">Use your <b>Change Risk Advisor</b> account. Any user or admin has full access, and no separate credentials are needed. Opening this page from the "Class Insights" link in the main app signs you in automatically. Don't have an account? <a id="registerLink" href="https://demo.awsteach.com">Register in the main app</a>.</p>
+    <form id="authForm">
+      <label>Username <input id="username" required autocomplete="username"></label>
+      <label>Password <input id="password" type="password" required minlength="6" autocomplete="current-password"></label>
+      <button class="primary" type="submit">Sign in</button>
+      <p id="authMsg" class="msg"></p>
+    </form>
+  </section>
+
+  <section id="tab-chat" class="tab" hidden>
+    <div class="card chat">
+      <div id="messages" class="messages">
+        <div class="msgrow bot"><div class="bubble">
+          <p>Hi! I can answer questions about the <b>Change Risk Advisor</b> and this <b>Class Insights</b> app. That covers architecture, data, ML, LLMs, security, cost and the deployment history. I can also fetch <b>live logs</b> and <b>LLM reasoning traces</b>. Try one of these:</p>
+          <div class="chips" id="chips"></div>
+        </div></div>
+      </div>
+      <form id="chatForm" class="composer">
+        <textarea id="question" rows="2" placeholder="Ask about the design, data, models, logs…" maxlength="4000" required></textarea>
+        <button class="primary" id="sendBtn" type="submit">Send</button>
+      </form>
+      <p class="muted small">Model: Claude Haiku 4.5 on Amazon Bedrock with extended thinking. Expand "reasoning" and "tool calls" under each answer to see how it got there.</p>
+    </div>
+  </section>
+
+  <section id="tab-knowledge" class="tab card" hidden>
+    <div class="row between"><h2>projectknowledge.md</h2>
+      <div><span id="kbUpdated" class="muted small"></span> <button id="kbRefresh" type="button">Rebuild now</button></div></div>
+    <p class="muted small">This is the exact file the chatbot reads. It's stored in S3 and rebuilt automatically after every deployment and every 30 minutes.</p>
+    <div id="kb" class="md"></div>
+  </section>
+
+  <section id="tab-logs" class="tab card" hidden>
+    <h2>CloudWatch logs</h2>
+    <div class="row">
+      <label>Source <select id="logSource"></select></label>
+      <label>Window <select id="logMinutes"><option value="15">15 min</option><option value="60" selected>1 hour</option><option value="360">6 hours</option><option value="1440">24 hours</option><option value="10080">7 days</option></select></label>
+      <label>Contains <input id="logFilter" placeholder="e.g. ERROR, prediction, llm_reasoning"></label>
+      <button class="primary" id="logGo" type="button">Fetch</button>
+    </div>
+    <p id="logDesc" class="muted small"></p>
+    <div id="logRows"></div>
+  </section>
+
+  <section id="tab-reasoning" class="tab card" hidden>
+    <div class="row between"><h2>LLM reasoning traces</h2>
+      <div class="row"><select id="rApp"><option value="all">All LLM calls</option><option value="change-risk-advisor">Change Risk Advisor summaries</option><option value="class-insights-chatbot">Class Insights chatbot</option></select>
+      <button class="primary" id="rGo" type="button">Refresh</button></div></div>
+    <p class="muted small">Every LLM call in both apps runs with extended thinking. The model's reasoning, prompt, response, tokens and latency are written to CloudWatch Logs as an <code>llm_reasoning</code> event (last 7 days shown).</p>
+    <div id="rList"></div>
+  </section>
+
+  <section id="tab-inventory" class="tab card" hidden>
+    <h2>AWS resources in this deployment</h2>
+    <div id="inv"></div>
+  </section>
+</main>
+<footer>Training demo – synthetic data · <a href="/api/health">health</a></footer>
+<script src="app.js"></script>
+</body>
+</html>
